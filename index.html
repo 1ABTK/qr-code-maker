@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Universal Code Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; padding: 40px; background: #eceff1; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 400px; text-align: center; }
+        select, input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        .output-area { margin-top: 30px; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        #barcode-canvas { max-width: 100%; }
+        #qr-container img { margin: 0 auto; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Code Generator</h2>
+    
+    <label>Select Format:</label>
+    <select id="type-selector" onchange="updateView()">
+        <option value="qr">QR Code (Websites/Data)</option>
+        <option value="CODE128">Barcode (Standard/Logistics)</option>
+        <option value="pharmacode">Pharmacode (Medical/Industrial)</option>
+    </select>
+
+    <input type="text" id="main-input" placeholder="Type something..." oninput="generate()">
+
+    <div class="output-area">
+        <div id="qr-container"></div>
+        <canvas id="barcode-canvas" class="hidden"></canvas>
+    </div>
+</div>
+
+<script>
+    // Initialize QR
+    const qrDiv = document.getElementById("qr-container");
+    const barcodeCanvas = document.getElementById("barcode-canvas");
+    const qrcode = new QRCode(qrDiv, { width: 200, height: 200 });
+
+    function updateView() {
+        const type = document.getElementById("type-selector").value;
+        if (type === 'qr') {
+            qrDiv.classList.remove("hidden");
+            barcodeCanvas.classList.add("hidden");
+        } else {
+            qrDiv.classList.add("hidden");
+            barcodeCanvas.classList.remove("hidden");
+        }
+        generate();
+    }
+
+    function generate() {
+        const val = document.getElementById("main-input").value || "Sample";
+        const type = document.getElementById("type-selector").value;
+
+        if (type === 'qr') {
+            qrcode.makeCode(val);
+        } else {
+            try {
+                JsBarcode("#barcode-canvas", val, {
+                    format: type,
+                    lineColor: "#000",
+                    width: 2,
+                    height: 100,
+                    displayValue: true
+                });
+            } catch(e) {
+                // Handle invalid characters for specific barcode types
+                console.error("Invalid input for this format");
+            }
+        }
+    }
+
+    // Initial run
+    generate();
+</script>
+
+</body>
+</html>
