@@ -2,82 +2,129 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Universal Code Generator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contained Code Generator</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bwip-js@3.0.4/dist/bwip-js-min.js"></script>
+
     <style>
-        body { font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; padding: 40px; background: #eceff1; }
-        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 400px; text-align: center; }
-        select, input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
-        .output-area { margin-top: 30px; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        #barcode-canvas { max-width: 100%; }
-        #qr-container img { margin: 0 auto; }
-        .hidden { display: none; }
+        body { font-family: sans-serif; background: #f0f2f5; padding: 20px; text-align: center; }
+        .input-section { margin-bottom: 30px; }
+        input { width: 80%; max-width: 500px; padding: 15px; font-size: 18px; border-radius: 8px; border: 1px solid #ccc; }
+        
+        .grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); 
+            gap: 20px; 
+            max-width: 1200px; 
+            margin: 0 auto; 
+        }
+
+        .card { 
+            background: white; 
+            padding: 15px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            /* This ensures the content never leaves the box */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden; 
+            min-height: 250px;
+        }
+
+        h3 { font-size: 14px; color: #666; text-transform: uppercase; margin-bottom: 15px; }
+
+        /* The magic CSS that keeps images inside */
+        .canvas-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas, img, svg { 
+            max-width: 100% !important; 
+            height: auto !important; 
+            object-fit: contain;
+        }
     </style>
 </head>
 <body>
 
-<div class="card">
-    <h2>Code Generator</h2>
-    
-    <label>Select Format:</label>
-    <select id="type-selector" onchange="updateView()">
-        <option value="qr">QR Code (Websites/Data)</option>
-        <option value="CODE128">Barcode (Standard/Logistics)</option>
-        <option value="pharmacode">Pharmacode (Medical/Industrial)</option>
-    </select>
-
-    <input type="text" id="main-input" placeholder="Type something..." oninput="generate()">
-
-    <div class="output-area">
-        <div id="qr-container"></div>
-        <canvas id="barcode-canvas" class="hidden"></canvas>
+    <div class="input-section">
+        <h2>Universal Generator</h2>
+        <input type="text" id="main-input" placeholder="Type long text here..." value="PASSPORT-12345-DATA-STRING" oninput="generateAll()">
     </div>
-</div>
 
-<script>
-    // Initialize QR
-    const qrDiv = document.getElementById("qr-container");
-    const barcodeCanvas = document.getElementById("barcode-canvas");
-    const qrcode = new QRCode(qrDiv, { width: 200, height: 200 });
+    <div class="grid">
+        <div class="card">
+            <h3>QR Code</h3>
+            <div id="qr-result" class="canvas-container"></div>
+        </div>
 
-    function updateView() {
-        const type = document.getElementById("type-selector").value;
-        if (type === 'qr') {
-            qrDiv.classList.remove("hidden");
-            barcodeCanvas.classList.add("hidden");
-        } else {
-            qrDiv.classList.add("hidden");
-            barcodeCanvas.classList.remove("hidden");
+        <div class="card">
+            <h3>Standard Barcode (128)</h3>
+            <div class="canvas-container">
+                <svg id="barcode-128"></svg>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>PDF417 (ID/Passport)</h3>
+            <div class="canvas-container">
+                <canvas id="pdf417-canvas"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Data Matrix</h3>
+            <div class="canvas-container">
+                <canvas id="datamatrix-canvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const qrContainer = document.getElementById("qr-result");
+        const qrcode = new QRCode(qrContainer, { width: 250, height: 250 });
+
+        function generateAll() {
+            const text = document.getElementById("main-input").value;
+            if (!text) return;
+
+            // 1. QR Code
+            qrcode.makeCode(text);
+
+            // 2. Barcode 128 (JSBarcode)
+            JsBarcode("#barcode-128", text, {
+                format: "CODE128",
+                displayValue: true,
+                fontSize: 14,
+                margin: 10
+            });
+
+            // 3. PDF417 (BWIP-JS)
+            bwipjs.toCanvas('pdf417-canvas', {
+                bcid: 'pdf417',
+                text: text,
+                scale: 2,
+                height: 12,
+                includetext: false
+            });
+
+            // 4. Data Matrix (BWIP-JS)
+            bwipjs.toCanvas('datamatrix-canvas', {
+                bcid: 'datamatrix',
+                text: text,
+                scale: 4,
+                includetext: false
+            });
         }
-        generate();
-    }
 
-    function generate() {
-        const val = document.getElementById("main-input").value || "Sample";
-        const type = document.getElementById("type-selector").value;
-
-        if (type === 'qr') {
-            qrcode.makeCode(val);
-        } else {
-            try {
-                JsBarcode("#barcode-canvas", val, {
-                    format: type,
-                    lineColor: "#000",
-                    width: 2,
-                    height: 100,
-                    displayValue: true
-                });
-            } catch(e) {
-                // Handle invalid characters for specific barcode types
-                console.error("Invalid input for this format");
-            }
-        }
-    }
-
-    // Initial run
-    generate();
-</script>
-
+        window.onload = generateAll;
+    </script>
 </body>
 </html>
